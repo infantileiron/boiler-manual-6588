@@ -1,4 +1,4 @@
-VERSION = 1
+VERSION = 2
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS documents (
@@ -79,4 +79,8 @@ CREATE TABLE IF NOT EXISTS responses (
 CREATE INDEX IF NOT EXISTS changes_by_document ON changes(document_id, change_no DESC);
 CREATE INDEX IF NOT EXISTS impression_actor ON impressions(actor, generation);
 CREATE INDEX IF NOT EXISTS journal_generation ON journal(generation, event DESC);
+CREATE TABLE IF NOT EXISTS continuation_burns (
+    turn_id TEXT PRIMARY KEY,
+    burned_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
 """

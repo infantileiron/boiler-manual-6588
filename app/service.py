@@ -1,4 +1,4 @@
-from app import deltas, feedback, inventory, journal, observability, policies, release_checks, releases
+from app import continuation, deltas, feedback, inventory, journal, observability, policies, release_checks, releases
 from app.access import Actor
 from app.db import Store
 from app.domain.contracts import COMMANDS, DEMOS, OTHER_POLICY, POLICY, PROFILE, RECORDS
@@ -49,7 +49,20 @@ class CatalogService:
             result = live_search(db, query, actor)
             if observe:
                 result["impression_id"] = feedback.expose(db, actor.name, result["generation"], result)
-            return result
+        self._burn_stale_turn(query, result)
+        return result
+
+    def _burn_stale_turn(self, query, result):
+        # A stale continuation token is permanently invalid for that answer;
+        # record the burn so later rollback or access restoration cannot
+        # reconnect the same identifier.
+        if not isinstance(query, dict) or result.get("abstention") != "stale_previous_turn":
+            return
+        turn_id = query.get("previous_turn")
+        if not isinstance(turn_id, str) or not turn_id:
+            return
+        with self.store.transaction(write=True) as db:
+            continuation.burn(db, turn_id)
 
     def preview(self, actor, payload):
         actor.require("preview")

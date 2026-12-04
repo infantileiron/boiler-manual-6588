@@ -1,3 +1,4 @@
+from app import continuation
 from app.domain.contracts import DEMOS
 from app.domain.engine import evaluate
 from app.errors import BusinessError, Missing
@@ -39,6 +40,12 @@ def live_search(db, query, actor):
     rows = checked_snapshot(db, current)
     policy = get(db, current["revision"])
     context = context_for(actor, current, query)
+    # The page version coordinate comes from the very same release snapshot
+    # that supplies the quoted text and policy, so version changes and
+    # follow-ups are always judged against one edition.
+    context["page_versions"] = {document_id: sequence
+                                for document_id, sequence, _ in rows}
+    context["burned_turns"] = continuation.burned_ids(db)
     label = query.get("text", "") or ""
     if isinstance(label, str):
         context["lexical_ids"] = lookup(db, current["generation"], label)

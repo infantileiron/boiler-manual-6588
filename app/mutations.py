@@ -28,9 +28,12 @@ def operate(db, actor, command, payload, expected):
         raise Conflict("A draft differs from the live release. Publish it explicitly before operating.")
     revision = current["revision"]
     policy = get(db, revision)
+    context = context_for(actor, current, request)
+    context["page_versions"] = {document_id: sequence
+                                for document_id, sequence, _ in current_records}
     try:
         result = object_value(apply(command, request, [row[2] for row in current_records],
-                                    policy, context_for(actor, current, request)), "operation result")
+                                    policy, context), "operation result")
     except (ValueError, TypeError, KeyError, OverflowError) as error:
         raise BusinessError(str(error)[:300]) from error
     changes = result.get("changes", [])

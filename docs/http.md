@@ -22,3 +22,9 @@
 
 变更请求需指定 Idempotency-Key。同账号使用相同键重放内容会读回原结果。换内容须换键。
 输入错误、未授权、版本冲突分别返回 400、401/403、409。错误响应带 error 和 message。
+
+## 追问承接
+
+先以 `POST /v1/operate` 调用 `remember_answer`（payload 含 `branch`、`text`、`turn_ref`）保存一次有依据的回答，响应给出 `turn_id`。随后 `POST /v1/search` 的 query 中带 `previous_turn: <turn_id>` 即可接续。
+
+承接标识只绑定当时引用的那一页与该操作人的查阅资格：旁页换版不影响追问；引用页改版/撤下、授权收回或策略版本推进后，搜索返回 `abstention: "stale_previous_turn"`，未知或他人标识返回 `unavailable_previous_turn`，均应提示重新提问。旧标识失效后永久作废（服务端记录失效标记），回滚或恢复授权也不会复活；同一次回答的重试复用同一 `turn_id`，不新增承接记录。并发换版与追问按同一次发布的快照判定引用原文与查阅资格。
